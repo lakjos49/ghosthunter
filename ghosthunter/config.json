@@ -1,0 +1,37 @@
+{
+  "risk_thresholds": {
+    "low": 0,
+    "medium": 25,
+    "high": 50,
+    "critical": 75
+  },
+  "ignored_directories": [
+    ".git",
+    "node_modules",
+    "__pycache__",
+    "$RECYCLE.BIN",
+    "System Volume Information",
+    ".venv",
+    "venv"
+  ],
+  "max_file_size_mb": 500,
+  "hashing_enabled": true,
+  "hash_md5": false,
+  "entropy_sample_bytes": 1048576,
+  "entropy_high_threshold": 7.5,
+  "suspicious_extensions": [
+    ".exe", ".dll", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".vbe",
+    ".js", ".jse", ".wsf", ".wsh", ".msi", ".msp", ".com", ".cpl",
+    ".lnk", ".hta", ".sys"
+  ],
+  "suspicious_locations": [
+    "Temp", "TEMP", "tmp",
+    "AppData\\Roaming", "AppData\\Local",
+    "ProgramData",
+    "Downloads",
+    "Startup",
+    "Recycle Bin", "$Recycle.Bin"
+  ],
+  "db_path": "data/ghosthunter.db",
+  "reports_dir": "reports"
+}

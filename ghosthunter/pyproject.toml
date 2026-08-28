@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghosthunter"
+version = "1.0.0"
+description = "Local file forensics and suspicious file scanner (static analysis only)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "GhostHunter Contributors" }]
+keywords = ["forensics", "security", "cybersecurity", "file-analysis", "malware-detection", "static-analysis"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Security",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+]
+dependencies = [
+    "rich>=13.7",
+    "typer>=0.12",
+    "pefile>=2023.2.7",
+    "Pillow>=10.0",
+    "Jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+magic = ["python-magic-bin>=0.4.14; platform_system=='Windows'"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+ghosthunter = "ghosthunter.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ghosthunter = ["database/schema.sql", "reports/templates/*.html"]

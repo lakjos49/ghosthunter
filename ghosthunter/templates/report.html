@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GhostHunter Scan Report</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #161a23; --border: #262c3a;
+    --text: #e6e8ee; --muted: #8b93a7;
+    --low: #3ddc84; --medium: #f5c542; --high: #ff8c42; --critical: #ff4d5e;
+    --accent: #6c8cff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  header { padding: 32px 40px; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.5px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  main { padding: 32px 40px; max-width: 1200px; margin: 0 auto; }
+  section { margin-bottom: 40px; }
+  h2 { font-size: 18px; border-left: 4px solid var(--accent); padding-left: 10px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card .num { font-size: 26px; font-weight: 700; }
+  .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; }
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px;
+    font-weight: 700; letter-spacing: 0.5px;
+  }
+  .badge.LOW { background: rgba(61,220,132,0.15); color: var(--low); }
+  .badge.MEDIUM { background: rgba(245,197,66,0.15); color: var(--medium); }
+  .badge.HIGH { background: rgba(255,140,66,0.15); color: var(--high); }
+  .badge.CRITICAL { background: rgba(255,77,94,0.18); color: var(--critical); }
+  .mono { font-family: "SFMono-Regular", Consolas, Menlo, monospace; font-size: 12px; word-break: break-all; }
+  .detail-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .detail-card h3 { margin: 0 0 8px; font-size: 15px; }
+  .reasons { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .limitations {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 22px; color: var(--muted); font-size: 13px;
+  }
+  footer { padding: 24px 40px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+  .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GHOSTHUNTER — Scan Report</h1>
+  <div class="sub">Scan path: <span class="mono">{{ summary.path }}</span></div>
+  <div class="sub">Started {{ summary.started_at }} · Completed {{ summary.completed_at }} · Duration {{ summary.duration_seconds }}s</div>
+</header>
+
+<main>
+  <section>
+    <h2>Scan Overview</h2>
+    <div class="grid">
+      <div class="card"><div class="num">{{ summary.files_scanned }}</div><div class="label">Files scanned</div></div>
+      <div class="card"><div class="num">{{ summary.files_skipped }}</div><div class="label">Files skipped</div></div>
+      <div class="card"><div class="num">{{ summary.executables }}</div><div class="label">Executables</div></div>
+      <div class="card"><div class="num">{{ summary.scripts }}</div><div class="label">Scripts</div></div>
+      <div class="card"><div class="num">{{ summary.archives }}</div><div class="label">Archives</div></div>
+      <div class="card"><div class="num">{{ summary.hidden_files }}</div><div class="label">Hidden files</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Risk Breakdown</h2>
+    <div class="grid">
+      <div class="card"><div class="num" style="color:var(--low)">{{ summary.low_risk }}</div><div class="label">Low risk</div></div>
+      <div class="card"><div class="num" style="color:var(--medium)">{{ summary.medium_risk }}</div><div class="label">Medium risk</div></div>
+      <div class="card"><div class="num" style="color:var(--high)">{{ summary.high_risk }}</div><div class="label">High risk</div></div>
+      <div class="card"><div class="num" style="color:var(--critical)">{{ summary.critical_risk }}</div><div class="label">Critical risk</div></div>
+      <div class="card"><div class="num">{{ summary.suspicious_findings }}</div><div class="label">Suspicious findings</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Findings</h2>
+    {% if suspicious %}
+    <table>
+      <thead><tr><th>Risk</th><th>File</th><th>Type</th><th>Score</th><th>Reasons</th></tr></thead>
+      <tbody>
+      {% for r in suspicious %}
+        <tr>
+          <td><span class="badge {{ r.risk_level.value if r.risk_level.value else r.risk_level }}">{{ r.risk_level.value if r.risk_level.value else r.risk_level }}</span></td>
+          <td class="mono">{{ r.filename }}</td>
+          <td>{{ r.detected_type or r.extension }}</td>
+          <td>{{ r.risk_score }}/100</td>
+          <td>{{ r.risk_factors[0].label if r.risk_factors else '' }}{% if r.risk_factors|length > 1 %} (+{{ r.risk_factors|length - 1 }} more){% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No suspicious findings — every scanned file came back low risk.</div>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Detailed File Analysis (High &amp; Critical)</h2>
+    {% if high_detail %}
+      {% for r in high_detail %}
+      <div class="detail-card">
+        <h3>{{ r.filename }} <span class="badge {{ r.risk_level.value if r.risk_level.value else r.risk_level }}">{{ r.risk_level.value if r.risk_level.value else r.risk_level }}</span></h3>
+        <div class="mono">{{ r.path }}</div>
+        <div style="margin-top:8px; font-size:13px; color:var(--muted);">
+          Detected type: {{ r.detected_type or 'Unknown' }} ·
+          Extension: {{ r.extension }} ·
+          Entropy: {{ r.entropy if r.entropy is not none else 'n/a' }}/8.00 ·
+          Risk score: {{ r.risk_score }}/100
+        </div>
+        {% if r.sha256 %}<div class="mono" style="margin-top:6px;">SHA256: {{ r.sha256 }}</div>{% endif %}
+        <ul class="reasons">
+          {% for f in r.risk_factors %}
+          <li>[+{{ f.points }}] {{ f.label }}</li>
+          {% endfor %}
+        </ul>
+        {% if r.pe_info %}
+        <div style="margin-top:10px; font-size:13px;">
+          <strong>PE analysis:</strong>
+          {% if r.pe_info.error %}{{ r.pe_info.error }}{% else %}
+          Architecture {{ r.pe_info.architecture }}, {{ r.pe_info.num_sections }} sections,
+          {{ r.pe_info.imported_dlls|length }} imported DLL(s){% if r.pe_info.company_name %}, publisher: {{ r.pe_info.company_name }}{% endif %}
+          {% endif %}
+        </div>
+        {% endif %}
+        {% if r.script_info and r.script_info.indicators %}
+        <div style="margin-top:10px; font-size:13px;">
+          <strong>Script indicators:</strong> {{ r.script_info.indicators|join(', ') }}
+        </div>
+        {% endif %}
+        {% if r.archive_info %}
+        <div style="margin-top:10px; font-size:13px;">
+          <strong>Archive:</strong> {{ r.archive_info.file_count }} files,
+          {{ r.archive_info.executables_inside|length }} executable(s),
+          {{ r.archive_info.scripts_inside|length }} script(s)
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">No high or critical risk files found in this scan.</div>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Limitations</h2>
+    <div class="limitations">
+      GhostHunter is not antivirus software and does not remove, quarantine, or execute files.
+      A suspicious score is a static heuristic indicator, not proof of maliciousness, and
+      may produce false positives on legitimate software. GhostHunter never submits files
+      or hashes to online services and performs all analysis offline.
+    </div>
+  </section>
+</main>
+
+<footer>
+  Generated by GhostHunter v{{ version }} · {{ os_name }} · Report is fully offline, no data leaves this machine.
+</footer>
+</body>
+</html>
